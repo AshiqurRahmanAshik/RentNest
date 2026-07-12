@@ -1,0 +1,25 @@
+enum UserRole{
+    TENANT
+    LANDLORD
+    ADMIN
+}
+enum UserStatus{
+    ACTIVE
+    INACTIVE
+    BLOCKED
+}
+
+model User{
+    id String @id @default(uuid()) @db.Uuid
+    name String
+    email String @unique
+    password String 
+    phone String?
+    address String?
+    profileImage String?
+    role UserRole
+    status UserStatus
+    properties Property[]
+    rentalRequests RentalRequest[]
+    reviews Review[]
+}
