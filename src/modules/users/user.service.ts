@@ -41,4 +41,48 @@ const registerUserIntoDB = async (payload: RegisterUserPayload) => {
   return user;
 };
 
-export const userService = { registerUserIntoDB };
+const getMyProfileFromDB = async (userId: string) => {
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    omit: {
+      password: true,
+    },
+    include: {
+      profile: true,
+    },
+  });
+
+  return user;
+};
+
+const updateMyProfileInDB = async (userId: string, payload: any) => {
+  const { name, email, phone, address, profileImage } = payload;
+
+  const updatedUser = await prisma.user.update({
+    where: { id: userId },
+
+    data: {
+      email,
+      profile: {
+        update: {
+          name,
+          phone,
+          address,
+          profileImage,
+        },
+      },
+    },
+
+    omit: {
+      password: true,
+    },
+
+    include: {
+      profile: true,
+    },
+  });
+
+  return updatedUser;
+};
+
+export const userService = { registerUserIntoDB, getMyProfileFromDB, updateMyProfileInDB };

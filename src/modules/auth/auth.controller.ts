@@ -30,6 +30,13 @@ const loginUser = catchAsync(async (req: Request, res: Response, nextFuntion: Ne
   });
 });
 
+const getMyProfile = catchAsync(async (req: Request, res: Response, nextFuntion: NextFunction) => {
+  const { accessToken } = req.cookies;
+
+  res.send('Get My Profile');
+});
+
 export const authController = {
   loginUser,
+  getMyProfile,
 };

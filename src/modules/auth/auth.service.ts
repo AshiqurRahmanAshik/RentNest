@@ -39,4 +39,6 @@ const loginUser = async (payload: IloginUser) => {
   };
 };
 
-export const authService = { loginUser };
+const getMyProfile = async () => {};
+
+export const authService = { loginUser, getMyProfile };
