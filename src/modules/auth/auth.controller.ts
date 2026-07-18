@@ -30,13 +30,26 @@ const loginUser = catchAsync(async (req: Request, res: Response, nextFuntion: Ne
   });
 });
 
-const getMyProfile = catchAsync(async (req: Request, res: Response, nextFuntion: NextFunction) => {
-  const { accessToken } = req.cookies;
+const refreshToken = catchAsync(async (req: Request, res: Response, nextFuntion: NextFunction) => {
+  const refreshToken = req.cookies.refreshToken;
+  const { accessToken } = await authService.refreshToken(refreshToken);
 
-  res.send('Get My Profile');
+  res.cookie('accessToken', accessToken, {
+    httpOnly: true,
+    secure: false,
+    sameSite: 'none',
+    maxAge: 1000 * 60 * 60 * 24,
+  });
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: 'Token Refreshed Successfully',
+    data: { accessToken },
+  });
 });
 
 export const authController = {
   loginUser,
-  getMyProfile,
+  refreshToken,
 };

@@ -4,7 +4,7 @@ import { IloginUser } from './auth.interface';
 import { jwtUtils } from '../../utlis/jwt';
 import { UserStatus } from './../../../generated/prisma/enums';
 import config from '../../config';
-import { SignOptions } from 'jsonwebtoken';
+import { SignOptions, JwtPayload } from 'jsonwebtoken';
 
 const loginUser = async (payload: IloginUser) => {
   const { email, password } = payload;
@@ -39,6 +39,32 @@ const loginUser = async (payload: IloginUser) => {
   };
 };
 
-const getMyProfile = async () => {};
+const refreshToken = async (refreshToken: string) => {
+  const verifiedRefreshToken = jwtUtils.verifyToken(refreshToken, config.jwt_refresh_secret);
 
-export const authService = { loginUser, getMyProfile };
+  if (!verifiedRefreshToken.success) {
+    throw Error(verifiedRefreshToken.error);
+  }
+  const { id } = verifiedRefreshToken.data as JwtPayload;
+
+  const user = await prisma.user.findFirstOrThrow({
+    where: {
+      id,
+    },
+  });
+  if (user.status === 'BLOCKED') {
+    throw new Error('User is Blocked');
+  }
+
+  const JwtPayload = {
+    id,
+    email: user.email,
+    role: user.role,
+  };
+
+  const accessToken = jwtUtils.createToken(JwtPayload, config.jwt_access_secret, config.jwt_access_expires_in as SignOptions);
+
+  return { accessToken };
+};
+
+export const authService = { loginUser, refreshToken };

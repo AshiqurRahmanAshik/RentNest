@@ -4,6 +4,6 @@ import { authController } from './auth.controller';
 const router = Router();
 
 router.post('/login', authController.loginUser);
-router.get('/my-profile', authController.getMyProfile);
+router.post('/refresh-token', authController.refreshToken);
 
 export const authRoute = router;
