@@ -7,7 +7,7 @@ model Property{
   id String @id @default(uuid()) @db.Uuid
 
   landlordId String @db.Uuid
-  landlord User @relation(fields: [landlordId], references: [id])
+  landlord User @relation(fields: [landlordId], references: [id], onDelete: Cascade)
 
   categoryId String @db.Uuid
   category Category @relation(fields: [categoryId], references: [id])
@@ -23,7 +23,10 @@ model Property{
   floorNumber Int
   hasParking Boolean @default(false)
   amenitites String?
+  rentalRequests RentalRequest[]
+  reviews Review[]
   createdAt DateTime @default(now())
   updatedAt DateTime 
+  @@map("properties")
 
 }

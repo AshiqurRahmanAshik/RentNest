@@ -1,18 +1,15 @@
 model Review {
   id          String   @id @default(uuid()) @db.Uuid
-
   tenantId    String   @db.Uuid
+  tenant      User    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   propertyId  String   @db.Uuid
-
+  property    Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  
   rating      Int
   comment     String
-
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  // Relations
-  tenant       User      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  property     Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-
   @@unique([tenantId, propertyId])
+  @@map("reviews")
 }

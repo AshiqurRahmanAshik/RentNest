@@ -1,25 +1,31 @@
-enum UserRole{
+enum UserRole {
     TENANT
     LANDLORD
     ADMIN
 }
-enum UserStatus{
+
+enum UserStatus {
     ACTIVE
     INACTIVE
     BLOCKED
 }
 
-model User{
+model User {
     id String @id @default(uuid()) @db.Uuid
-    name String
     email String @unique
-    password String 
-    phone String?
-    address String?
-    profileImage String?
-    role UserRole
-    status UserStatus
+    password String
+
+    role UserRole @default(TENANT)
+    status UserStatus @default(ACTIVE)
+
+    profile Profile?
+
     properties Property[]
     rentalRequests RentalRequest[]
     reviews Review[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@map("users")
 }
