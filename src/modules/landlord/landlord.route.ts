@@ -12,7 +12,7 @@ router.get('/properties', auth(UserRole.LANDLORD), landlordController.getMyPrope
 
 router.get('/properties/:id', auth(UserRole.LANDLORD), landlordController.getSingleProperty);
 
-router.put('/properties/:id', auth(UserRole.LANDLORD), landlordController.updateProperty);
+router.patch('/properties/:id', auth(UserRole.LANDLORD), landlordController.updateProperty);
 
 router.delete('/properties/:id', auth(UserRole.LANDLORD), landlordController.deleteProperty);
 
