@@ -17,7 +17,7 @@ export default {
   admin_name: process.env.ADMIN_NAME!,
   admin_phone: process.env.ADMIN_PHONE!,
   admin_address: process.env.ADMIN_ADDRESS!,
-  ssl_store_id: process.env.SSL_STORE_ID,
-  ssl_store_password: process.env.SSL_STORE_PASSWORD,
+  ssl_store_id: process.env.SSL_STORE_ID!,
+  ssl_store_password: process.env.SSL_STORE_PASSWORD!,
   ssl_is_live: process.env.SSL_IS_LIVE,
 };

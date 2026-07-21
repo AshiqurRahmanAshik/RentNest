@@ -1,5 +1,7 @@
 import { RequestStatus, PaymentStatus } from '../../../generated/prisma/enums';
+import config from '../../config';
 import { prisma } from '../../lib/prisma';
+import { initiatePayment } from '../../utlis/payment.utils';
 import { IPaymentCreate } from './payment.interface';
 
 const createPaymentIntoDB = async (payload: IPaymentCreate) => {
@@ -12,6 +14,11 @@ const createPaymentIntoDB = async (payload: IPaymentCreate) => {
     },
     include: {
       property: true,
+      tenant: {
+        include: {
+          profile: true,
+        },
+      },
     },
   });
 
@@ -44,7 +51,31 @@ const createPaymentIntoDB = async (payload: IPaymentCreate) => {
     },
   });
 
-  return payment;
+  const paymentData = {
+    total_amount: Number(rentalRequest.property.rentAmount),
+    currency: 'BDT',
+
+    tran_id: payment.id,
+
+    success_url: `${config.app_url}/api/payments/confirm`,
+
+    fail_url: `${config.app_url}/api/payments/confirm`,
+
+    cancel_url: `${config.app_url}/api/payments/confirm`,
+
+    product_name: rentalRequest.property.title,
+
+    product_category: 'Rental',
+
+    product_profile: 'general',
+
+    cus_name: rentalRequest.tenant.profile?.name ?? 'Tenant',
+    cus_email: rentalRequest.tenant.email,
+    cus_phone: rentalRequest.tenant.profile?.phone ?? '0170000000',
+  };
+  const sslResponse = await initiatePayment(paymentData);
+
+  return { payment, sslResponse };
 };
 
 export const paymentService = {
