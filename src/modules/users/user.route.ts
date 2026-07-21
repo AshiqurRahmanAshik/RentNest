@@ -11,4 +11,4 @@ router.get('/me', auth(UserRole.ADMIN, UserRole.TENANT, UserRole.LANDLORD), user
 
 router.put('/my-profile', auth(UserRole.ADMIN, UserRole.TENANT, UserRole.LANDLORD), userController.updateMyProfile);
 
-export const userRoutes = router;
+export const userRoute = router;

@@ -1,7 +1,7 @@
 import { prisma } from '../../lib/prisma';
-import { CreateRentalRequestPayload } from './rental.interface';
+import { ICreateRentalRequestPayload } from './rental.interface';
 
-const createRentalRequestIntoDB = async (tenantId: string, payload: CreateRentalRequestPayload) => {
+const createRentalRequestIntoDB = async (tenantId: string, payload: ICreateRentalRequestPayload) => {
   const { propertyId, moveInDate, message } = payload;
 
   const property = await prisma.property.findUniqueOrThrow({

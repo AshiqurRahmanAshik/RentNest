@@ -1,9 +1,24 @@
 import { prisma } from '../../lib/prisma';
-import { CreateCategoryPayload } from './category.interface';
+import { ICreateCategoryPayload } from './category.interface';
 
-const createCategoryIntoDB = async (payload: CreateCategoryPayload) => {
+const createCategoryIntoDB = async (payload: ICreateCategoryPayload) => {
+  const { name, description } = payload;
+
+  const isCategoryExist = await prisma.category.findFirst({
+    where: {
+      name,
+    },
+  });
+
+  if (isCategoryExist) {
+    throw new Error('Category already exists');
+  }
+
   const category = await prisma.category.create({
-    data: payload,
+    data: { name, description },
+    include: {
+      properties: true,
+    },
   });
 
   return category;
@@ -33,7 +48,7 @@ const getSingleCategoryFromDB = async (id: string) => {
   return category;
 };
 
-const updateCategoryInDB = async (id: string, payload: CreateCategoryPayload) => {
+const updateCategoryInDB = async (id: string, payload: ICreateCategoryPayload) => {
   const updatedCategory = await prisma.category.update({
     where: {
       id,

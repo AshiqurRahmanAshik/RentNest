@@ -1,18 +1,17 @@
 import { NextFunction, Request, Response } from 'express';
-import { JwtPayload } from 'jsonwebtoken';
-import config from '../config';
-import { prisma } from '../lib/prisma';
-import { UserRole } from '../../generated/prisma/enums';
+import { UserRole } from '../../generated/prisma/browser';
 import { catchAsync } from '../utlis/catchAsync';
 import { jwtUtils } from '../utlis/jwt';
-
+import config from '../config';
+import { prisma } from '../lib/prisma';
+import { JwtPayload } from 'jsonwebtoken';
 declare global {
   namespace Express {
     interface Request {
       user?: {
+        id: string;
         email: string;
         name: string;
-        id: string;
         role: UserRole;
       };
     }
@@ -21,25 +20,21 @@ declare global {
 
 export const auth = (...requiredRoles: UserRole[]) => {
   return catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    const token = req.cookies.accessToken ? req.cookies.accessToken : req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization?.split(' ')[1] : req.headers.authorization;
+    const token = req.cookies.accessToken
+      ? req.cookies.accessToken
+      : req.headers.authorization?.startsWith('Bearer ')
+        ? req.headers.authorization?.split(' ')[1]
+        : req.headers.authorization;
 
     if (!token) {
       throw new Error('You are not logged in. Please log in to access this resource.');
     }
-
     const verifiedToken = jwtUtils.verifyToken(token, config.jwt_access_secret);
 
     if (!verifiedToken.success) {
       throw new Error(verifiedToken.error);
     }
-
-    const { email, name, id, role } = verifiedToken.data as JwtPayload;
-    console.log({
-      email,
-      name,
-      id,
-      role,
-    });
+    const { id, email, name, role } = verifiedToken.data as JwtPayload;
 
     if (requiredRoles.length && !requiredRoles.includes(role)) {
       throw new Error("Forbidden. You don't have permission to access this resource.");
@@ -48,9 +43,6 @@ export const auth = (...requiredRoles: UserRole[]) => {
     const user = await prisma.user.findUnique({
       where: {
         id,
-        name,
-        email,
-        role,
       },
     });
 

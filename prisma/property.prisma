@@ -1,36 +1,33 @@
-enum PropertyStatus{
-  AVAILABLE
-  RENTED
-  UNAVAILABLE
-}
-model Property{
-  id String @id @default(uuid()) @db.Uuid
-
-  landlordId String @db.Uuid
-  landlord User @relation(fields: [landlordId], references: [id], onDelete: Cascade)
-
-  categoryId String @db.Uuid
-  category Category @relation(fields: [categoryId], references: [id])
-
-  title String
-  description String?
-  imageUrl String?
-  rentAmount Decimal @db.Decimal(10,2)
-  status PropertyStatus @default(AVAILABLE)
-  location String
-  bedrooms Int
-  bathrooms Int
-  floorNumber Int
-  hasParking Boolean @default(false)
-  amenities String?
+model Property {
+  id             String          @id @default(uuid()) @db.Uuid
+  landlordId     String          @db.Uuid
+  categoryId     String          @db.Uuid
+  title          String
+  description    String?
+  imageUrl       String?
+  rentAmount     Decimal         @db.Decimal(10, 2)
+  status         PropertyStatus  @default(AVAILABLE)
+  location       String
+  bedrooms       Int
+  bathrooms      Int
+  floorNumber    Int
+  hasParking     Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  amenities      String?
+  category       Category        @relation(fields: [categoryId], references: [id])
+  landlord       User            @relation(fields: [landlordId], references: [id], onDelete: Cascade)
   rentalRequests RentalRequest[]
-  reviews Review[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  reviews        Review[]
 
   @@index([location])
   @@index([categoryId])
   @@index([status])
   @@map("properties")
+}
 
+enum PropertyStatus {
+  AVAILABLE
+  RENTED
+  UNAVAILABLE
 }

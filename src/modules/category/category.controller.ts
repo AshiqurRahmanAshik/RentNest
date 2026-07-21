@@ -6,7 +6,8 @@ import { sendResponse } from '../../utlis/sendResponse';
 import { categoryService } from './category.service';
 
 const createCategory = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-  const category = await categoryService.createCategoryIntoDB(req.body);
+  const payload = req.body;
+  const category = await categoryService.createCategoryIntoDB(payload);
 
   sendResponse(res, {
     success: true,

@@ -7,18 +7,13 @@ const router = Router();
 
 // Property Management
 router.post('/properties', auth(UserRole.LANDLORD), landlordController.createProperty);
-
 router.get('/properties', auth(UserRole.LANDLORD), landlordController.getMyProperties);
-
 router.get('/properties/:id', auth(UserRole.LANDLORD), landlordController.getSingleProperty);
-
 router.patch('/properties/:id', auth(UserRole.LANDLORD), landlordController.updateProperty);
-
 router.delete('/properties/:id', auth(UserRole.LANDLORD), landlordController.deleteProperty);
 
 // Rental Requests
 router.get('/requests', auth(UserRole.LANDLORD), landlordController.getRentalRequests);
-
 router.patch('/requests/:id', auth(UserRole.LANDLORD), landlordController.updateRentalRequestStatus);
 
 export const landlordRoute = router;

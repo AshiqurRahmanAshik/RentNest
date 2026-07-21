@@ -1,10 +1,14 @@
 import { prisma } from '../../lib/prisma';
+import { IProperty } from './landlord.interface';
 
-const createPropertyIntoDB = async (landlordId: string, payload: any) => {
+const createPropertyIntoDB = async (landlordId: string, payload: IProperty) => {
   const property = await prisma.property.create({
     data: {
       ...payload,
       landlordId,
+    },
+    include: {
+      category: true,
     },
   });
 
