@@ -1,19 +1,23 @@
 import { RequestStatus, PaymentStatus } from '../../../generated/prisma/enums';
+
 import config from '../../config';
+
 import { prisma } from '../../lib/prisma';
-import { initiatePayment } from '../../utlis/payment.utils';
-import { IPaymentCreate } from './payment.interface';
+import { initiatePayment, validatePayment } from '../../utlis/payment.utils';
+
+import { IPaymentCreate, IConfirmPayment } from './payment.interface';
 
 const createPaymentIntoDB = async (payload: IPaymentCreate) => {
   const { rentalRequestId } = payload;
 
-  // 1. Check rental request exists
   const rentalRequest = await prisma.rentalRequest.findUnique({
     where: {
       id: rentalRequestId,
     },
+
     include: {
       property: true,
+
       tenant: {
         include: {
           profile: true,
@@ -26,12 +30,10 @@ const createPaymentIntoDB = async (payload: IPaymentCreate) => {
     throw new Error('Rental request not found');
   }
 
-  // 2. Check rental request status
   if (rentalRequest.status !== RequestStatus.APPROVED) {
-    throw new Error('Payment can only be created for approved rental');
+    throw new Error('Payment only allowed after approval');
   }
 
-  // 3. Check duplicate payment
   const existingPayment = await prisma.payment.findUnique({
     where: {
       rentalRequestId,
@@ -39,20 +41,22 @@ const createPaymentIntoDB = async (payload: IPaymentCreate) => {
   });
 
   if (existingPayment) {
-    throw new Error('Payment already exists for this rental');
+    throw new Error('Payment already exists');
   }
 
-  // 4. Create payment
   const payment = await prisma.payment.create({
     data: {
       rentalRequestId,
+
       amount: rentalRequest.property.rentAmount,
+
       status: PaymentStatus.PROCESSING,
     },
   });
 
   const paymentData = {
     total_amount: Number(rentalRequest.property.rentAmount),
+
     currency: 'BDT',
 
     tran_id: payment.id,
@@ -70,14 +74,155 @@ const createPaymentIntoDB = async (payload: IPaymentCreate) => {
     product_profile: 'general',
 
     cus_name: rentalRequest.tenant.profile?.name ?? 'Tenant',
-    cus_email: rentalRequest.tenant.email,
-    cus_phone: rentalRequest.tenant.profile?.phone ?? '0170000000',
-  };
-  const sslResponse = await initiatePayment(paymentData);
 
-  return { payment, sslResponse };
+    cus_email: rentalRequest.tenant.email,
+
+    cus_phone: rentalRequest.tenant.profile?.phone ?? '01700000000',
+
+    cus_add1: rentalRequest.tenant.profile?.address ?? 'Dhaka',
+
+    cus_city: 'Dhaka',
+
+    cus_state: 'Dhaka',
+
+    cus_postcode: '1207',
+
+    cus_country: 'Bangladesh',
+
+    shipping_method: 'NO',
+  };
+
+  try {
+    const sslResponse = await initiatePayment(paymentData);
+
+    return {
+      payment,
+
+      sslResponse,
+    };
+  } catch (error) {
+    await prisma.payment.update({
+      where: {
+        id: payment.id,
+      },
+
+      data: {
+        status: PaymentStatus.FAILED,
+      },
+    });
+
+    throw error;
+  }
+};
+
+const confirmPaymentIntoDB = async (payload: IConfirmPayment) => {
+  const { tran_id } = payload;
+
+  const payment = await prisma.payment.findUnique({
+    where: {
+      id: tran_id,
+    },
+  });
+
+  if (!payment) {
+    throw new Error('Payment not found');
+  }
+
+  // SSLCommerz verify
+
+  const validation = await validatePayment(tran_id);
+
+  let paymentStatus;
+
+  if (validation.status === 'VALID' || validation.status === 'VALIDATED') {
+    paymentStatus = PaymentStatus.SUCCESS;
+  } else if (validation.status === 'FAILED') {
+    paymentStatus = PaymentStatus.FAILED;
+  } else {
+    paymentStatus = PaymentStatus.CANCELLED;
+  }
+
+  const updatedPayment = await prisma.payment.update({
+    where: {
+      id: tran_id,
+    },
+
+    data: {
+      status: paymentStatus,
+    },
+  });
+
+  if (paymentStatus === PaymentStatus.SUCCESS) {
+    await prisma.rentalRequest.update({
+      where: {
+        id: payment.rentalRequestId,
+      },
+
+      data: {
+        status: RequestStatus.PAID,
+      },
+    });
+  }
+
+  return updatedPayment;
+};
+
+const getPaymentsFromDB = async (userId: string) => {
+  return prisma.payment.findMany({
+    where: {
+      rentalRequest: {
+        tenantId: userId,
+      },
+    },
+
+    include: {
+      rentalRequest: {
+        include: {
+          property: true,
+        },
+      },
+    },
+
+    orderBy: {
+      createdAt: 'desc',
+    },
+  });
+};
+
+const getPaymentByIdFromDB = async (id: string) => {
+  const payment = await prisma.payment.findUnique({
+    where: {
+      id,
+    },
+
+    include: {
+      rentalRequest: {
+        include: {
+          property: true,
+
+          tenant: {
+            include: {
+              profile: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!payment) {
+    throw new Error('Payment not found');
+  }
+
+  return payment;
 };
 
 export const paymentService = {
   createPaymentIntoDB,
+
+  confirmPaymentIntoDB,
+
+  getPaymentsFromDB,
+
+  getPaymentByIdFromDB,
 };
