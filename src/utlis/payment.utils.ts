@@ -1,8 +1,8 @@
 import axios from 'axios';
+import config from '../config';
 
-const store_id = process.env.SSL_STORE_ID!;
-const store_password = process.env.SSL_STORE_PASSWORD!;
-
+const store_id = config.ssl_store_id;
+const store_password = config.ssl_store_password;
 const is_live = false;
 
 export const initiatePayment = async (paymentData: any) => {
@@ -27,16 +27,14 @@ export const initiatePayment = async (paymentData: any) => {
   return response.data;
 };
 
-// SSLCommerz payment validation
-
-export const validatePayment = async (tran_id: string) => {
+export const validatePayment = async (val_id: string) => {
   const url = is_live
     ? 'https://securepay.sslcommerz.com/validator/api/validationserverAPI.php'
     : 'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php';
 
   const response = await axios.get(url, {
     params: {
-      val_id: tran_id,
+      val_id,
       store_id,
       store_passwd: store_password,
       format: 'json',

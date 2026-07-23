@@ -1,15 +1,12 @@
 import { RequestStatus, PaymentStatus } from '../../../generated/prisma/enums';
-
 import config from '../../config';
-
 import { prisma } from '../../lib/prisma';
 import { initiatePayment, validatePayment } from '../../utlis/payment.utils';
-
 import { IPaymentCreate, IConfirmPayment } from './payment.interface';
 
 const createPaymentIntoDB = async (payload: IPaymentCreate) => {
   const { rentalRequestId } = payload;
-
+  //  check the rental request and payment is present or not
   const rentalRequest = await prisma.rentalRequest.findUnique({
     where: {
       id: rentalRequestId,
@@ -34,6 +31,7 @@ const createPaymentIntoDB = async (payload: IPaymentCreate) => {
     throw new Error('Payment only allowed after approval');
   }
 
+  // check the payment is present or not
   const existingPayment = await prisma.payment.findUnique({
     where: {
       rentalRequestId,
@@ -53,42 +51,25 @@ const createPaymentIntoDB = async (payload: IPaymentCreate) => {
       status: PaymentStatus.PROCESSING,
     },
   });
-
+  //#endregion
   const paymentData = {
     total_amount: Number(rentalRequest.property.rentAmount),
-
     currency: 'BDT',
-
     tran_id: payment.id,
-
     success_url: `${config.app_url}/api/payments/confirm`,
-
     fail_url: `${config.app_url}/api/payments/confirm`,
-
     cancel_url: `${config.app_url}/api/payments/confirm`,
-
     product_name: rentalRequest.property.title,
-
     product_category: 'Rental',
-
     product_profile: 'general',
-
     cus_name: rentalRequest.tenant.profile?.name ?? 'Tenant',
-
     cus_email: rentalRequest.tenant.email,
-
     cus_phone: rentalRequest.tenant.profile?.phone ?? '01700000000',
-
     cus_add1: rentalRequest.tenant.profile?.address ?? 'Dhaka',
-
     cus_city: 'Dhaka',
-
     cus_state: 'Dhaka',
-
     cus_postcode: '1207',
-
     cus_country: 'Bangladesh',
-
     shipping_method: 'NO',
   };
 
@@ -97,7 +78,6 @@ const createPaymentIntoDB = async (payload: IPaymentCreate) => {
 
     return {
       payment,
-
       sslResponse,
     };
   } catch (error) {
@@ -116,7 +96,7 @@ const createPaymentIntoDB = async (payload: IPaymentCreate) => {
 };
 
 const confirmPaymentIntoDB = async (payload: IConfirmPayment) => {
-  const { tran_id } = payload;
+  const { tran_id, val_id } = payload;
 
   const payment = await prisma.payment.findUnique({
     where: {
@@ -129,10 +109,11 @@ const confirmPaymentIntoDB = async (payload: IConfirmPayment) => {
   }
 
   // SSLCommerz verify
+  const validation = await validatePayment(val_id);
 
-  const validation = await validatePayment(tran_id);
+  console.log('VALIDATION RESPONSE:', validation);
 
-  let paymentStatus;
+  let paymentStatus: PaymentStatus;
 
   if (validation.status === 'VALID' || validation.status === 'VALIDATED') {
     paymentStatus = PaymentStatus.SUCCESS;
@@ -146,7 +127,6 @@ const confirmPaymentIntoDB = async (payload: IConfirmPayment) => {
     where: {
       id: tran_id,
     },
-
     data: {
       status: paymentStatus,
     },
@@ -157,7 +137,6 @@ const confirmPaymentIntoDB = async (payload: IConfirmPayment) => {
       where: {
         id: payment.rentalRequestId,
       },
-
       data: {
         status: RequestStatus.PAID,
       },

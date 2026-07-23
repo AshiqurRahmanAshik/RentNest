@@ -1,7 +1,9 @@
 import { Request, Response } from 'express';
 
 import { paymentService } from './payment.service';
+
 import { catchAsync } from '../../utlis/catchAsync';
+
 import { sendResponse } from '../../utlis/sendResponse';
 
 const createPayment = catchAsync(async (req: Request, res: Response) => {
@@ -19,6 +21,8 @@ const createPayment = catchAsync(async (req: Request, res: Response) => {
 });
 
 const confirmPayment = catchAsync(async (req: Request, res: Response) => {
+  console.log('SSL CALLBACK DATA:', req.body);
+
   const result = await paymentService.confirmPaymentIntoDB(req.body);
 
   sendResponse(res, {
@@ -47,7 +51,7 @@ const getPayments = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getPaymentById = catchAsync(async (req: Request, res: Response) => {
-  const result = await paymentService.getPaymentByIdFromDB(req.params?.id as string);
+  const result = await paymentService.getPaymentByIdFromDB(req.params.id as string);
 
   sendResponse(res, {
     success: true,

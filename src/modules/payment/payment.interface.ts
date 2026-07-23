@@ -4,4 +4,5 @@ export interface IPaymentCreate {
 
 export interface IConfirmPayment {
   tran_id: string;
+  val_id: string;
 }
